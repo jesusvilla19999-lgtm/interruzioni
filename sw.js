@@ -1,5 +1,5 @@
 // Service worker: tiene l'app e i dati sul telefono per usarla anche senza rete.
-const VERSIONE = 'interruzioni-v3';
+const VERSIONE = 'interruzioni-v4';
 const FILE_APP = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png',
   './icon-maskable-512.png', './apple-touch-icon.png',
   'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js'];
@@ -15,7 +15,9 @@ self.addEventListener('fetch', e => {
   const mine = url.origin === self.location.origin || url.hostname === 'cdnjs.cloudflare.com' || url.hostname.endsWith('gstatic.com') || url.hostname === 'fonts.googleapis.com';
   if (!mine) return;
   // Prima la rete (così il programma nuovo arriva subito), senza rete la copia salvata
-  e.respondWith(fetch(e.request).then(r => {
+  // per i file dell'app chiede sempre a GitHub se c'è una versione nuova (niente copia vecchia di 10 minuti)
+  const req = url.origin === self.location.origin ? fetch(url.href, { cache: 'no-cache', credentials: 'same-origin' }) : fetch(e.request);
+  e.respondWith(req.then(r => {
     if (r.ok || r.type === 'opaque') { const c = r.clone(); caches.open(VERSIONE).then(x => x.put(e.request, c)); }
     return r;
   }).catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || (e.request.mode === 'navigate' ? caches.match('./index.html') : undefined))));
